@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width,initial-scale=1" name="viewport" />
+    <title>SHIFT: same complaints, different hotspots</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23151c20%22/%3E%3Crect x=%224%22 y=%224%22 width=%228%22 height=%228%22 fill=%22none%22 stroke=%22%23cc8d25%22 stroke-width=%222%22/%3E%3C/svg%3E"
+    />
+    <link href="css/main.css" rel="stylesheet" />
+    <script type="importmap">
+      { "imports": { "three": "./js/vendor/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#stage">Skip to the map</a>
+    <header class="topbar">
+      <div class="brand" aria-hidden="true">SHI<b>F</b>T</div>
+      <!-- <h1 class="tagline">Same complaints. Different hotspots.</h1> -->
+      <h1 class="sr">SHIFT: same complaints, different hotspots</h1>
+      <div class="stories" id="stories" role="group" aria-label="Stories"></div>
+      <div class="topbar-tools">
+        <button type="button" id="tourStart" class="tour-start">
+          Start here
+        </button>
+        <details id="experimentSettings" class="pop">
+          <summary>
+            <span class="pop-label">Settings</span>
+            <span id="configLabel">1.5 km grid, top 20%, relative cutoff</span>
+          </summary>
+          <div class="popover settings-pop">
+            <div class="globalSettings">
+              <label
+                >Grid size
+                <select id="gridSize">
+                  <option value="1000">1 km</option>
+                  <option selected value="1500">1.5 km</option>
+                  <option value="2000">2 km</option>
+                </select>
+              </label>
+              <label
+                >Hotspot share
+                <select id="hotspotShare">
+                  <option value="10">Top 10%</option>
+                  <option value="20" selected>Top 20%</option>
+                  <option value="30">Top 30%</option>
+                </select>
+              </label>
+              <label
+                >Cutoff
+                <select id="cutoffPolicy">
+                  <option value="relative">Recomputed for each grid</option>
+                  <option value="fixed">Fixed at A1</option>
+                </select>
+              </label>
+              <input type="hidden" id="weighting" value="0" />
+            </div>
+            <h2 class="pop-title">How much do the settings matter?</h2>
+            <p>
+              Share of the 420 common sites that ever flip, for every grid size,
+              hotspot share and weighting (1,024 grids each). Click a dot to
+              load it. Cutoff: <strong id="robPolicy"></strong>.
+            </p>
+            <svg
+              id="robChart"
+              viewBox="0 0 680 310"
+              role="group"
+              aria-label="Instability by grid size, hotspot share and weighting"
+            ></svg>
+          </div>
+        </details>
+        <details class="pop help">
+          <summary><span class="pop-label">How to read this</span></summary>
+          <div class="popover help-pop">
+            <p>
+              100,000 Brooklyn 311 noise reports from 2025 are counted in square
+              grid cells. The top 20% of cells are called hotspots. Then the
+              grid is moved, in 1,024 small steps, and everything is counted
+              again. No report moves; only the grid does.
+            </p>
+            <dl>
+              <dt><i class="key-line a1"></i>A1 (gold, dashed)</dt>
+              <dd>The original, unshifted grid</dd>
+              <dt><i class="key-line"></i>Current grid (teal, solid)</dt>
+              <dd>The grid position you have selected.</dd>
+              <dt>A2 to A8</dt>
+              <dd>
+                Curated positions, in quarters of a cell east and north: A2
+                (&frac14;, &frac14;), A3 (&frac12;, &frac12;), A4 (&frac34;,
+                &frac34;), A5 (0, &frac12;), A6 (&frac12;, 0), A7 (&frac14;,
+                &frac34;), A8 (&frac34;, &frac14;). At 1.5 km, a quarter cell is
+                375 m.
+              </dd>
+              <dt>Every grid</dt>
+              <dd>
+                Each faint line is where one grid draws the edge of its
+                hotspots. Every grid sits somewhere different, so the edges
+                smear into a glow about one cell wide. Inside the glow, whether
+                a place is a hotspot depends on the grid. The dark core inside
+                the glow is a hotspot under every grid, and dark areas outside
+                it never are. Isolated squares are hotspots that only some grids
+                find.
+              </dd>
+              <dt>Persistence</dt>
+              <dd>How often a site is a hotspot across the 1,024 grids.</dd>
+              <dt>Entropy</dt>
+              <dd>
+                How undecided that is: 0 bits is always or never, 1 bit is a
+                coin flip.
+              </dd>
+              <dt>Verdict</dt>
+              <dd>
+                Persistence in plain words: hot under almost every grid (90% or
+                more), contested, or almost never (10% or less). The map opens
+                here.
+              </dd>
+              <dt>Change</dt>
+              <dd>
+                For the grid you are on: which sites became hotspots (blue) and
+                which stopped being hotspots (magenta, striped) compared with
+                A1.
+              </dd>
+              <dt>Grids traced</dt>
+              <dd>
+                8 is A1 to A8. 16, 64, 256 and 1,024 are evenly spaced 4 &times;
+                4 to 32 &times; 32 sets of offsets east and north, each
+                containing the smaller ones.
+              </dd>
+              <dt>Dotted rings</dt>
+              <dd>Story sites. Click one to open its story.</dd>
+              <dt>Acting on it</dt>
+              <dd>
+                Send inspectors first to sites hot under almost every grid.
+                Treat contested sites as unconfirmed until checked address by
+                address, and publish persistence with any hotspot map.
+              </dd>
+            </dl>
+            <p class="fine"></p>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="instrument" id="main">
+      <aside class="rail rail-left fieldpanel" aria-labelledby="alignment-view">
+        <h2 id="alignment-view" tabindex="-1">
+          Which grid positions change the map?
+        </h2>
+        <div class="field-switch seg" role="group" aria-label="Scope">
+          <button id="scopeBrooklyn" aria-pressed="true">
+            All of Brooklyn
+          </button>
+          <button id="scopeLocal" aria-pressed="false">This location</button>
+        </div>
+        <div aria-live="polite" id="fieldstats"></div>
+        <div
+          class="field-switch seg"
+          id="viewSwitch"
+          role="group"
+          aria-label="Sensitivity view"
+        >
+          <button id="fieldView" aria-pressed="true">Field</button>
+          <button id="landscapeView" aria-pressed="false">Landscape</button>
+        </div>
+        <div class="fieldlayout">
+          <svg
+            aria-label="Sampled sensitivity landscape. Use arrow keys to select offsets."
+            id="offsetLandscape"
+            hidden
+            role="group"
+            tabindex="0"
+            viewBox="0 0 400 300"
+          ></svg>
+          <svg
+            aria-label="Boundary sensitivity field. Each square is one grid position. Use arrow keys to select offsets."
+            id="offsetField"
+            role="group"
+            tabindex="0"
+            viewBox="0 0 396 412"
+          ></svg>
+          <p id="landscapeHelp" class="fieldNote">Height shows disagreement.</p>
+          <button id="findReversal" hidden>Find nearest reversal</button>
+          <p id="reversalNote" class="fieldNote" role="status" hidden></p>
+          <div class="sliders">
+            <label
+              >East
+              <input id="eastOffset" max="31" min="0" type="range" value="8"
+            /></label>
+            <label
+              >North
+              <input id="northOffset" max="31" min="0" type="range" value="8"
+            /></label>
+          </div>
+          <nav class="compact-view-nav" aria-label="Go to linked results">
+            <a href="#stage">See map</a><a href="#headline">See membership</a>
+          </nav>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage" aria-labelledby="map-view">
+        <h2 id="map-view" class="sr" tabindex="-1">Brooklyn</h2>
+        <div class="stage-bar">
+          <div aria-label="Map layer" role="group" class="seg" id="layerGroup">
+            <button aria-pressed="false" id="ensemble">Every grid</button>
+            <button aria-pressed="false" id="counts">Counts</button>
+            <button aria-pressed="false" id="uncertainty">Persistence</button>
+            <button aria-pressed="false" id="entropy">Entropy</button>
+            <button aria-pressed="true" id="robust">Verdict</button>
+            <button aria-pressed="false" id="flips">Change</button>
+          </div>
+          <div class="stage-tools">
+            <div class="map-navigation" id="mapNavigation">
+              <button type="button" id="mapZoom" aria-controls="map">
+                Zoom in
+              </button>
+              <span id="mapZoomState" class="sr" role="status"></span>
+            </div>
+            <div aria-label="Map view" role="group" class="seg">
+              <button aria-pressed="true" id="flatCity">2D</button>
+              <button aria-pressed="false" id="waterline3d">
+                3D waterline
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="mapframe">
+          <canvas id="cloud" aria-hidden="true"></canvas>
+          <svg
+            aria-label="Brooklyn map. Click to pick a location, drag to slide the grid, arrow keys move the location 500 m."
+            id="map"
+            role="group"
+            tabindex="0"
+            viewBox="0 0 630 545"
+          ></svg>
+          <div
+            id="waterline"
+            hidden
+            role="region"
+            aria-label="3D waterline view of Brooklyn"
+          ></div>
+          <p id="coach" class="coach"></p>
+          <div class="legend" id="legend"></div>
+          <div class="wl-key legend" id="wlKey" hidden>
+            <span><i class="water-key"></i>Waterline: hotspot cutoff</span>
+            <span>Height: reports per cell</span>
+            <span><i class="key-line a1"></i>A1 cell (dashed)</span>
+            <span><i class="key-line"></i>Current cell (solid)</span>
+          </div>
+          <p id="maphelp" class="maphelp">
+            Click to pick a place. Drag to slide the grid.
+          </p>
+        </div>
+      </section>
+
+      <aside class="rail rail-right inspector" aria-labelledby="headline">
+        <h2 id="headline" tabindex="-1">Hotspot anatomy</h2>
+        <p aria-live="polite" id="placeSummary"></p>
+        <div class="numbers">
+          <div class="metric">
+            <div class="metric-label">A1 grid</div>
+            <div class="number" id="aN"></div>
+            <div class="status" id="aStatus"></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" id="bLabel"></div>
+            <div class="number" id="bN"></div>
+            <div class="status" id="bStatus"></div>
+          </div>
+        </div>
+        <p id="fixedCutoffNote"></p>
+        <h3 id="membershipPair" class="membership-pair"></h3>
+        <div class="account">
+          <div class="acc-retained">
+            <strong id="shared"></strong
+            ><span id="retainedLabel">Retained reports</span>
+          </div>
+          <div class="acc-original">
+            <strong id="leave"></strong>Only in A1 cell
+          </div>
+          <div class="acc-shifted">
+            <strong id="enter"></strong>Only in current cell
+          </div>
+        </div>
+        <div
+          aria-label="Membership representation"
+          class="viewtoggle seg"
+          role="group"
+        >
+          <button aria-pressed="true" id="ribbons">Ribbons</button>
+          <button aria-pressed="false" id="matrixMode">Matrix</button>
+        </div>
+        <p aria-live="polite" id="flowDetail">
+          Hover a ribbon to see where it lands.
+        </p>
+        <div class="matrixwrap" hidden id="matrixWrap">
+          <table
+            aria-label="Local membership adjacency matrix"
+            id="exchangeMatrix"
+          ></table>
+        </div>
+        <svg
+          aria-label="Complaint membership flows"
+          class="flow"
+          id="flow"
+          role="group"
+          viewBox="0 0 480 312"
+        ></svg>
+        <details class="exact-membership">
+          <summary>Exact membership table</summary>
+          <table aria-labelledby="membershipPair">
+            <thead>
+              <tr>
+                <th>A1 cell</th>
+                <th>Current cell</th>
+                <th>Shared observations</th>
+              </tr>
+            </thead>
+            <tbody id="table"></tbody>
+          </table>
+        </details>
+        <nav class="compact-view-nav" aria-label="Return to linked views">
+          <a href="#alignment-view">Back to alignments</a
+          ><a href="#stage">Back to map</a>
+        </nav>
+      </aside>
+
+      <section class="dock" aria-label="Grid controls">
+        <div class="dock-group">
+          <button id="play" class="play">Play</button>
+          <div
+            aria-label="Grid alignment"
+            class="alignment-choices"
+            role="group"
+          >
+            <span class="dock-label">Grid</span>
+            <div id="steps" class="seg"></div>
+          </div>
+        </div>
+        <div
+          class="dock-group trace"
+          id="traceDock"
+          aria-labelledby="traceTitle"
+        >
+          <div class="trace-text">
+            <span class="dock-label" id="traceTitle">Grids traced</span>
+            <span id="traceStat" class="trace-stat"></span>
+            <span id="traceConfig" class="sr"></span>
+          </div>
+          <svg
+            id="traceChart"
+            viewBox="0 0 560 84"
+            role="group"
+            aria-label="How many grid positions to trace"
+          >
+            <desc id="traceDesc"></desc>
+          </svg>
+        </div>
+        <button id="reset" class="reset">Reset</button>
+      </section>
+    </main>
+    <script src="js/bootstrap.js"></script>
+  </body>
+</html>

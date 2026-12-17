@@ -1,0 +1,10 @@
+# Formatting and lint settings for the Python code (pipeline/, tests/, run.py, launch.py).
+# The app itself runs with the standard library only; see requirements.txt for analysis deps.
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

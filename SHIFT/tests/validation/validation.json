@@ -1,0 +1,8 @@
+{
+  "records": 100000,
+  "unique_coordinates": 22739,
+  "common_sites": 420,
+  "scenarios": 36864,
+  "elapsed_seconds": 1.9442859360005968,
+  "benchmark_scope": "Python aggregation and experimental calculations plus CSV export"
+}

@@ -1,0 +1,5 @@
+# Test and formatting tools (not needed to run the app or the pipeline)
+playwright>=1.40
+black>=24
+ruff>=0.5
+shapely>=2  # only for pipeline/build_geography.py

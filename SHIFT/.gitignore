@@ -1,0 +1,6 @@
+/.shift-local.log
+__pycache__/
+.venv/
+.ruff_cache/
+pipeline/shift_brooklyn_noise_2025.csv
+.DS_Store
